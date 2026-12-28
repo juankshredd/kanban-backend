@@ -16,7 +16,7 @@ services:
     healthCheckPath: /test-db
     envVars:
       - key: NODE_VERSION
-        value: 20.19.0
+        value: 24.24.0
       - key: DB_HOST
         fromDatabase:
           name: kanban-db
