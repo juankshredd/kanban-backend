@@ -71,6 +71,8 @@ One-time setup (manual, in the Render dashboard — not scriptable from here):
 3. Turn off Auto-Sync on the Blueprint's own dashboard page (see above).
 4. Copy the trigger URL from the **Blueprint's** page → **Sync Hook** (`https://api.render.com/sync/exs-...`) — deliberately *not* the individual web service's Deploy Hook (`https://api.render.com/deploy/srv-...`); for a Blueprint-managed service the sync hook is what re-reads `render.yaml` and redeploys. Regenerating this secret later, go by the URL shape (`/sync/exs-...`), not just "whatever hook Render shows me" — the service's own Deploy Hook URL will also `curl` successfully (2xx) but silently stops enforcing the Blueprint-level gating this setup relies on. Set it with `gh secret set RENDER_SYNC_HOOK_URL "<the sync hook URL>"` (or GitHub repo Settings → Secrets and variables → Actions) — this must match the `secrets.RENDER_SYNC_HOOK_URL` name `ci.yml` references.
 
+The `test` job also runs `npm audit --omit=dev --audit-level=high` right after install, so a high/critical advisory in a **production** dependency fails CI and therefore blocks the deploy. Dev-only advisories are deliberately not gated.
+
 Verified working end-to-end on 2026-09-02: CI passing on `main` → `deploy` job → Render sync → live service confirmed reachable (`/test-db` returns a real Postgres row after free-tier cold start).
 
 **Known follow-ups, not yet done:**
