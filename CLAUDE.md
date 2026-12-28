@@ -31,7 +31,7 @@ Express + PostgreSQL REST API backend for a Kanban board app (`kanban-backend`).
 
 **Cut the feature branch before the first edit, not before the first push.** If `git branch --show-current` reports `dev` or `main` at the start of a task, create/switch to a feature branch before touching any file — including docs-only changes (e.g. editing this file, adding a `specs/` entry). Don't let edits accumulate uncommitted on `dev` on the assumption they'll be moved to a branch later.
 
-**Always review a PR right after opening it**, using the `/code-review` skill against that PR (`/code-review ultra <PR#>` for a deeper multi-agent pass on larger/riskier changes) — don't wait to be asked. This is a manual, on-demand review done by invoking the skill, not an automated GitHub Action/bot; no CI workflow should be added for this unless explicitly requested. Report findings back in chat, or post them as inline PR comments with `--comment` when useful.
+**Always review a PR right after opening it**, using the `/code-review` skill against that PR (`/code-review ultra <PR#>` for a deeper multi-agent pass on larger/riskier changes) — don't wait to be asked. This complements the automatic review in `.github/workflows/claude-review.yml`, which comments once on each non-draft PR into `dev` when it is opened, reopened or marked ready (not on later pushes) and authenticates with the `CLAUDE_CODE_OAUTH_TOKEN` repository secret. Report findings back in chat, or post them as inline PR comments with `--comment` when useful.
 
 ## Environment
 
