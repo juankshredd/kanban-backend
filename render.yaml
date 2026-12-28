@@ -10,7 +10,7 @@ services:
     autoDeployTrigger: off
     buildCommand: npm ci && npm run migrate
     startCommand: npm start
-    healthCheckPath: /test-db
+    healthCheckPath: /health
     envVars:
       - key: NODE_VERSION
         value: 20.19.0

@@ -29,6 +29,12 @@ app.use('/api/users', userRoutes);
 app.use('/api/projects', projectRoutes);
 app.use('/api/companies', companyRoutes);
 
+// Health check de Render: no consulta la base a propósito. Render lo llama todo
+// el tiempo y cada consulta le impediría a Neon suspenderse por inactividad.
+app.get('/health', (req, res) => {
+  res.json({ status: 'ok' });
+});
+
 app.get('/test-db', async (req, res) => {
   try {
     const result = await pool.query('SELECT NOW()');

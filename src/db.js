@@ -10,4 +10,10 @@ const pool = new Pool({
   ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: true } : false,
 });
 
+// Si la base corta una conexión inactiva del pool, `pg` emite 'error' acá; sin
+// este handler Node termina el proceso. El pool descarta esa conexión solo.
+pool.on('error', (error) => {
+  console.error('Idle database connection error:', error.message);
+});
+
 module.exports = pool;
