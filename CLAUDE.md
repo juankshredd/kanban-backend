@@ -37,6 +37,18 @@ Express + PostgreSQL REST API backend for a Kanban board app (`kanban-backend`).
 
 Config is loaded via `dotenv` from a `.env` file (gitignored) at the project root, read in both `src/db.js` and `src/server.js`. Required variables: `DB_USER`, `DB_HOST`, `DB_NAME`, `DB_PASSWORD`, `DB_PORT`, `JWT_SECRET`. `src/server.js` reads `PORT` from `process.env.PORT`, falling back to `5000` when unset — local dev and CI never set `PORT`, so both still run on 5000; Render assigns its own via the injected env var. Three more optional variables exist for production only: `DB_SSL` (`"true"` enables `{ rejectUnauthorized: false }` in `src/db.js`'s `pg` `Pool` — required by Render's managed Postgres, unset/absent everywhere else), `RENDER_SYNC_HOOK_URL` (a GitHub Actions secret, not a `.env` var — see Deployment below), and `CORS_ORIGIN` (comma-separated list of allowed origins for `cors()` in `src/server.js`; falls back to `http://localhost:3000` when unset, so local dev/CI are unaffected — production sets it to the deployed Vercel frontend URL).
 
+### Local setup
+
+Postgres runs in Docker (`docker-compose.yml`, `postgres:16`, same major version as CI); the app itself runs directly with Node. `.env.example` already matches the compose credentials.
+
+1. `docker compose up -d --wait`
+2. Copy `.env.example` to `.env` (local values only; never commit `.env`)
+3. `npm ci`, then `npm run migrate`
+4. `npm run seed:test` — only needed for `src/sample.test.js`
+5. `npm run dev`
+
+`docker compose down` stops the database and keeps its data in the `kanban-data` volume; adding `-v` deletes that data. The compose file is for local development only — CI uses its own service container and production uses `render.yaml`.
+
 ## Architecture
 
 Standard layered Express structure under `src/`:

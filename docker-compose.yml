@@ -1,0 +1,25 @@
+# Base de datos para desarrollo local (la app corre directo con Node).
+#   docker compose up -d     -> levanta Postgres
+#   docker compose down      -> la apaga (los datos quedan en el volumen)
+# Credenciales solo para local: coinciden con .env.example.
+services:
+  db:
+    image: postgres:16
+    container_name: kanban-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: kanban
+      POSTGRES_PASSWORD: kanban
+      POSTGRES_DB: kanban
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - kanban-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kanban -d kanban"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  kanban-data:
