@@ -7,7 +7,13 @@ const pool = new Pool({
   database: process.env.DB_NAME,
   password: process.env.DB_PASSWORD,
   port: process.env.DB_PORT,
-  ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false,
+  ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: true } : false,
+});
+
+// Si la base corta una conexión inactiva del pool, `pg` emite 'error' acá; sin
+// este handler Node termina el proceso. El pool descarta esa conexión solo.
+pool.on('error', (error) => {
+  console.error('Idle database connection error:', error.message);
 });
 
 module.exports = pool;

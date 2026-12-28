@@ -1,9 +1,6 @@
-databases:
-  - name: kanban-db
-    plan: free
-    databaseName: kanban
-    user: kanban
-
+# Postgres vive en Neon (plan Free, no vence), no en Render: una base gratuita
+# de Render se borra a los 30 días + 14 de gracia. No volver a agregar acá un
+# bloque `databases:`: el próximo sync crearía otra base temporal.
 services:
   - type: web
     name: kanban-backend
@@ -13,30 +10,21 @@ services:
     autoDeployTrigger: off
     buildCommand: npm ci && npm run migrate
     startCommand: npm start
-    healthCheckPath: /test-db
+    healthCheckPath: /health
     envVars:
       - key: NODE_VERSION
         value: 20.19.0
+      # DB_*: datos de conexión de Neon, cargados a mano en el dashboard de Render.
       - key: DB_HOST
-        fromDatabase:
-          name: kanban-db
-          property: host
+        sync: false
       - key: DB_PORT
-        fromDatabase:
-          name: kanban-db
-          property: port
+        sync: false
       - key: DB_NAME
-        fromDatabase:
-          name: kanban-db
-          property: database
+        sync: false
       - key: DB_USER
-        fromDatabase:
-          name: kanban-db
-          property: user
+        sync: false
       - key: DB_PASSWORD
-        fromDatabase:
-          name: kanban-db
-          property: password
+        sync: false
       - key: DB_SSL
         value: "true"
       - key: JWT_SECRET
