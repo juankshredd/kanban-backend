@@ -88,7 +88,10 @@ const RUNTIME_VARS = [
   'userCEmail', 'userCUsername', 'userCId', 'userCToken',
   'companyId', 'companyMemberBId',
   'projectId', 'projectKey', 'projectKeyTestId', 'project2Id',
-  'task1Id', 'task2Id', 'task3Id',
+  'task1Id', 'task2Id', 'task3Id', 'task4Id', 'task5Id', 'task6Id',
+  'epicId', 'featureId',
+  'relation1Id', 'relation2Id', 'relation3Id', 'relation4Id',
+  'comment1Id', 'comment2Id', 'comment3Id',
   'sprint1Id', 'sprint2Id',
   'note1Id', 'note2Id',
 ];

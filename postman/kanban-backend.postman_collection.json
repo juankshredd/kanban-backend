@@ -4543,9 +4543,882 @@
               }
             }
           ]
+        },
+        {
+          "name": "Create Epic (hierarchy root)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/projects/{{projectId}}/tasks",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userAToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Epic de autenticación\",\n  \"type\": \"EPIC\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () { pm.response.to.have.status(201); });",
+                  "const body = pm.response.json();",
+                  "pm.test('Is an EPIC without parent', function () {",
+                  "  pm.expect(body.type).to.eql('EPIC');",
+                  "  pm.expect(body.parent_id).to.be.null;",
+                  "});",
+                  "pm.environment.set('epicId', body.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Feature (parent_id = epic)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/projects/{{projectId}}/tasks",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userAToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Feature de login\",\n  \"type\": \"FEATURE\",\n  \"parent_id\": \"{{epicId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () { pm.response.to.have.status(201); });",
+                  "const body = pm.response.json();",
+                  "pm.test('Is a FEATURE under the epic', function () {",
+                  "  pm.expect(body.type).to.eql('FEATURE');",
+                  "  pm.expect(body.parent_id).to.eql(pm.environment.get('epicId'));",
+                  "});",
+                  "pm.environment.set('featureId', body.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Epic - Cannot Have a Parent (negative)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/projects/{{projectId}}/tasks",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userAToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Epic con padre\",\n  \"type\": \"EPIC\",\n  \"parent_id\": \"{{epicId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('Error response has a message string', function () { const body = pm.response.json(); pm.expect(body).to.have.property('message'); pm.expect(typeof body.message).to.eql('string'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Story - Parent Is an Epic, Not a Feature (negative)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/projects/{{projectId}}/tasks",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userAToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Story colgada de un epic\",\n  \"type\": \"STORY\",\n  \"parent_id\": \"{{epicId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Cada tipo admite un único tipo de padre: una STORY no puede saltarse el FEATURE."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('Error response has a message string', function () { const body = pm.response.json(); pm.expect(body).to.have.property('message'); pm.expect(typeof body.message).to.eql('string'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Task - Link task4 Under the Feature",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/projects/{{projectId}}/tasks/{{task4Id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userAToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"parent_id\": \"{{featureId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test('task4 now hangs from the feature', function () { pm.expect(body.parent_id).to.eql(pm.environment.get('featureId')); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Task Type (cross-project route)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/tasks/{{task6Id}}/type",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userAToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"BUG\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "TASK -> BUG conserva el padre: los dos tipos cuelgan de una STORY."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test('Type changed and parent kept', function () {",
+                  "  pm.expect(body.type).to.eql('BUG');",
+                  "  pm.expect(body.parent_id).to.eql(pm.environment.get('task4Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Task Type - Incompatible With Existing Parent (negative)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/tasks/{{task6Id}}/type",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userAToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"STORY\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "task6 cuelga de una STORY, y una STORY no puede ser hija de otra STORY."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('Error response has a message string', function () { const body = pm.response.json(); pm.expect(body).to.have.property('message'); pm.expect(typeof body.message).to.eql('string'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Relation - DUPLICATES (cross-project route)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/tasks/{{task1Id}}/relations",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userAToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"related_task_id\": \"{{task2Id}}\",\n  \"relation_type\": \"DUPLICATES\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () { pm.response.to.have.status(201); });",
+                  "const body = pm.response.json();",
+                  "pm.test('Relation type is DUPLICATES', function () { pm.expect(body.relation_type).to.eql('DUPLICATES'); });",
+                  "pm.environment.set('relation3Id', body.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Relation - CLONES (cross-project route)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/tasks/{{task1Id}}/relations",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userAToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"related_task_id\": \"{{task2Id}}\",\n  \"relation_type\": \"CLONES\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Mismo par que el DUPLICATES anterior: pueden convivir varios relation_type entre dos tareas."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () { pm.response.to.have.status(201); });",
+                  "const body = pm.response.json();",
+                  "pm.test('Relation type is CLONES', function () { pm.expect(body.relation_type).to.eql('CLONES'); });",
+                  "pm.environment.set('relation4Id', body.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Relation - Invalid relation_type (negative)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/tasks/{{task1Id}}/relations",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userAToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"related_task_id\": \"{{task2Id}}\",\n  \"relation_type\": \"NOT_A_RELATION\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('Error response has a message string', function () { const body = pm.response.json(); pm.expect(body).to.have.property('message'); pm.expect(typeof body.message).to.eql('string'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Relations - Forward Labels (cross-project route)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/tasks/{{task1Id}}/relations",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userAToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test('task1 sees \"duplicates\" and \"clones\"', function () {",
+                  "  pm.expect(body.map((r) => r.type)).to.have.members(['duplicates', 'clones']);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Relations - Inverse Labels (cross-project route)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/tasks/{{task2Id}}/relations",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userAToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test('task2 sees \"is duplicated by\" and \"is cloned by\"', function () {",
+                  "  pm.expect(body.map((r) => r.type)).to.have.members(['is duplicated by', 'is cloned by']);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Relations - Not a Project Member (negative)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/tasks/{{task1Id}}/relations",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userCToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 404', function () { pm.response.to.have.status(404); });",
+                  "pm.test('Error response has a message string', function () { const body = pm.response.json(); pm.expect(body).to.have.property('message'); pm.expect(typeof body.message).to.eql('string'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete Relation - DUPLICATES (cleanup)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/tasks/{{task1Id}}/relations/{{relation3Id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userAToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete Relation - CLONES (cleanup)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/tasks/{{task1Id}}/relations/{{relation4Id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userAToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Comment - userB (cross-project route)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/tasks/{{task4Id}}/comments",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userBToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Comentario que borra su propio autor.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () { pm.response.to.have.status(201); });",
+                  "const body = pm.response.json();",
+                  "pm.environment.set('comment3Id', body.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Comments (cross-project route)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/tasks/{{task4Id}}/comments",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userAToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test('Contains the remaining comments, ordered by created_at', function () {",
+                  "  pm.expect(body.map((c) => c.id)).to.eql([pm.environment.get('comment1Id'), pm.environment.get('comment3Id')]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Comments - Not a Project Member (negative)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/tasks/{{task4Id}}/comments",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userCToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 404', function () { pm.response.to.have.status(404); });",
+                  "pm.test('Error response has a message string', function () { const body = pm.response.json(); pm.expect(body).to.have.property('message'); pm.expect(typeof body.message).to.eql('string'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete Comment - Neither Author Nor OWNER (negative)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/tasks/{{task4Id}}/comments/{{comment1Id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userBToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "comment1 es de userA; userB es MEMBER, así que no puede moderarlo."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 403', function () { pm.response.to.have.status(403); });",
+                  "pm.test('Error response has a message string', function () { const body = pm.response.json(); pm.expect(body).to.have.property('message'); pm.expect(typeof body.message).to.eql('string'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete Comment - By Its Author (cross-project route)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/tasks/{{task4Id}}/comments/{{comment3Id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userBToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Error response has a message string', function () { const body = pm.response.json(); pm.expect(body).to.have.property('message'); pm.expect(typeof body.message).to.eql('string'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Task Detail (cross-project route)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/tasks/{{task4Id}}/detail",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userAToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test('Includes the feature as parent and both subtasks', function () {",
+                  "  pm.expect(body.task.id).to.eql(pm.environment.get('task4Id'));",
+                  "  pm.expect(body.parent.id).to.eql(pm.environment.get('featureId'));",
+                  "  pm.expect(body.children.map((c) => c.id)).to.have.members([pm.environment.get('task5Id'), pm.environment.get('task6Id')]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Task Detail - Not a Project Member (negative)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/tasks/{{task4Id}}/detail",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userCToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 404', function () { pm.response.to.have.status(404); });",
+                  "pm.test('Error response has a message string', function () { const body = pm.response.json(); pm.expect(body).to.have.property('message'); pm.expect(typeof body.message).to.eql('string'); });"
+                ]
+              }
+            }
+          ]
         }
       ],
-      "description": "CRUD de tasks (rutas canónica y transversal), filtros/búsqueda, tipos, reorder por rank (Board/Backlog y hermanos por parent_id), relaciones tipadas y direccionales, comentarios, el endpoint agregado de detalle, y la regla \"solo se borra en TODO\". Deja task1/2/3Id listos para Sprints."
+      "description": "CRUD de tasks (rutas canónica y transversal), filtros/búsqueda, tipos, reorder por rank (Board/Backlog y hermanos por parent_id), jerarquía por parent_id, relaciones tipadas y direccionales, comentarios, el endpoint agregado de detalle, y la regla \"solo se borra en TODO\". Deja task1/2/3Id listos para Sprints y el árbol epicId/featureId/task4Id para la vista de jerarquía de 06."
     },
     {
       "name": "05 - Sprints (part 1)",
@@ -5247,9 +6120,85 @@
               }
             }
           ]
+        },
+        {
+          "name": "Get Task Hierarchy (EPIC > FEATURE > STORY > TASK/BUG)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/projects/{{projectId}}/hierarchy",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userAToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Lee el árbol armado en 04 - Tasks: epic > feature > task4 > task5/task6."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test('Nests the 4 levels', function () {",
+                  "  const epic = body.roots.find((t) => t.id === pm.environment.get('epicId'));",
+                  "  pm.expect(epic).to.not.be.undefined;",
+                  "  pm.expect(epic.children.map((t) => t.id)).to.eql([pm.environment.get('featureId')]);",
+                  "  const feature = epic.children[0];",
+                  "  pm.expect(feature.children.map((t) => t.id)).to.eql([pm.environment.get('task4Id')]);",
+                  "  pm.expect(feature.children[0].children.map((t) => t.id)).to.have.members([pm.environment.get('task5Id'), pm.environment.get('task6Id')]);",
+                  "});",
+                  "pm.test('Tasks without a parent are roots whatever their type; children are not', function () {",
+                  "  const ids = body.roots.map((t) => t.id);",
+                  "  pm.expect(ids).to.include(pm.environment.get('task1Id'));",
+                  "  pm.expect(ids).to.not.include(pm.environment.get('task4Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Task Hierarchy - Not a Project Member (negative)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/projects/{{projectId}}/hierarchy",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userCToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 404', function () { pm.response.to.have.status(404); });",
+                  "pm.test('Error response has a message string', function () { const body = pm.response.json(); pm.expect(body).to.have.property('message'); pm.expect(typeof body.message).to.eql('string'); });"
+                ]
+              }
+            }
+          ]
         }
       ],
-      "description": "Vistas agregadas de Board (sprint activo + tareas) y Backlog (sprints PLANNED + backlog), exactamente 1 y 3 queries respectivamente."
+      "description": "Vistas agregadas de Board (sprint activo + tareas), Backlog (sprints PLANNED + backlog) y Hierarchy (árbol completo por parent_id)."
     },
     {
       "name": "07 - Sprints (part 2)",
