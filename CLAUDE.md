@@ -55,7 +55,7 @@ Standard layered Express structure under `src/`:
 
 ## Postman / Newman (API-level QA suite)
 
-`postman/` holds a generated Postman collection (155 requests across 10 ordered folders) that exercises the whole API end-to-end against a real running server — complementary to the Jest suites above, which mock `src/db` and never hit Postgres. See `postman/README.md` for how it's organized, how to run it, and how to regenerate it after an endpoint changes. CI runs it with Newman on every push/PR, after the Jest step.
+`postman/` holds a generated Postman collection (179 requests across 10 ordered folders) that exercises the whole API end-to-end against a real running server — complementary to the Jest suites above, which mock `src/db` and never hit Postgres. See `postman/README.md` for how it's organized, how to run it, and how to regenerate it after an endpoint changes. CI runs it with Newman on every push/PR, after the Jest step.
 
 ## Deployment
 

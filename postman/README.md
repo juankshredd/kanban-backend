@@ -6,7 +6,7 @@ desde Newman (headless, en CI).
 
 ## Qué cubre
 
-**155 requests** organizados en 10 carpetas que corren en orden (01 → 10) y
+**179 requests** organizados en 10 carpetas que corren en orden (01 → 10) y
 encadenan variables de entorno entre sí (tokens, ids de company/project/task/
 sprint/note). Cobertura: cada función exportada de los controladores (ver la
 sección "Architecture" del `CLAUDE.md` raíz) tiene al menos 1 request
@@ -61,7 +61,7 @@ Esto sobreescribe `kanban-backend.postman_collection.json` y
 ## CI
 
 `.github/workflows/ci.yml` corre esta colección con Newman en cada push/PR a
-`master`/`dev`, después de los tests de Jest: levanta el server con `npm run
+`main`/`dev`, después de los tests de Jest: levanta el server con `npm run
 dev` en background, espera a que responda en `/test-db` (`wait-on`), y corre
 `npm run test:postman`. Un fallo ahí es un check rojo igual que un fallo de
 Jest.

@@ -370,6 +370,179 @@ const tasksFolder = folder('04 - Tasks', [
     auth: asUserA,
     tests: lines(status(404), messageIsString()),
   }),
-], { description: 'CRUD de tasks (rutas canónica y transversal), filtros/búsqueda, tipos, reorder por rank (Board/Backlog y hermanos por parent_id), relaciones tipadas y direccionales, comentarios, el endpoint agregado de detalle, y la regla "solo se borra en TODO". Deja task1/2/3Id listos para Sprints.' });
+
+  // --- Jerarquía EPIC -> FEATURE -> STORY -> TASK/BUG. Cuelga task4 (con sus
+  // subtasks) de un FEATURE dentro de un EPIC; 06-board-backlog.js lee el árbol.
+  request('Create Epic (hierarchy root)', 'POST', '{{baseUrl}}/projects/{{projectId}}/tasks', {
+    auth: asUserA,
+    body: { title: 'Epic de autenticación', type: 'EPIC' },
+    tests: lines(
+      status(201),
+      bodyVar,
+      "pm.test('Is an EPIC without parent', function () {",
+      "  pm.expect(body.type).to.eql('EPIC');",
+      '  pm.expect(body.parent_id).to.be.null;',
+      '});',
+      "pm.environment.set('epicId', body.id);"
+    ),
+  }),
+  request('Create Feature (parent_id = epic)', 'POST', '{{baseUrl}}/projects/{{projectId}}/tasks', {
+    auth: asUserA,
+    body: { title: 'Feature de login', type: 'FEATURE', parent_id: '{{epicId}}' },
+    tests: lines(
+      status(201),
+      bodyVar,
+      "pm.test('Is a FEATURE under the epic', function () {",
+      "  pm.expect(body.type).to.eql('FEATURE');",
+      "  pm.expect(body.parent_id).to.eql(pm.environment.get('epicId'));",
+      '});',
+      "pm.environment.set('featureId', body.id);"
+    ),
+  }),
+  request('Create Epic - Cannot Have a Parent (negative)', 'POST', '{{baseUrl}}/projects/{{projectId}}/tasks', {
+    auth: asUserA,
+    body: { title: 'Epic con padre', type: 'EPIC', parent_id: '{{epicId}}' },
+    tests: lines(status(400), messageIsString()),
+  }),
+  request('Create Story - Parent Is an Epic, Not a Feature (negative)', 'POST', '{{baseUrl}}/projects/{{projectId}}/tasks', {
+    auth: asUserA,
+    description: 'Cada tipo admite un único tipo de padre: una STORY no puede saltarse el FEATURE.',
+    body: { title: 'Story colgada de un epic', type: 'STORY', parent_id: '{{epicId}}' },
+    tests: lines(status(400), messageIsString()),
+  }),
+  request('Update Task - Link task4 Under the Feature', 'PATCH', '{{baseUrl}}/projects/{{projectId}}/tasks/{{task4Id}}', {
+    auth: asUserA,
+    body: { parent_id: '{{featureId}}' },
+    tests: lines(
+      status(200),
+      bodyVar,
+      "pm.test('task4 now hangs from the feature', function () { pm.expect(body.parent_id).to.eql(pm.environment.get('featureId')); });"
+    ),
+  }),
+
+  // --- Rutas transversales /api/tasks/:id/... (requireTaskAccess), espejo de
+  // las canónicas de arriba.
+  request('Update Task Type (cross-project route)', 'PATCH', '{{baseUrl}}/tasks/{{task6Id}}/type', {
+    auth: asUserA,
+    description: 'TASK -> BUG conserva el padre: los dos tipos cuelgan de una STORY.',
+    body: { type: 'BUG' },
+    tests: lines(
+      status(200),
+      bodyVar,
+      "pm.test('Type changed and parent kept', function () {",
+      "  pm.expect(body.type).to.eql('BUG');",
+      "  pm.expect(body.parent_id).to.eql(pm.environment.get('task4Id'));",
+      '});'
+    ),
+  }),
+  request('Update Task Type - Incompatible With Existing Parent (negative)', 'PATCH', '{{baseUrl}}/tasks/{{task6Id}}/type', {
+    auth: asUserA,
+    description: 'task6 cuelga de una STORY, y una STORY no puede ser hija de otra STORY.',
+    body: { type: 'STORY' },
+    tests: lines(status(400), messageIsString()),
+  }),
+  request('Create Relation - DUPLICATES (cross-project route)', 'POST', '{{baseUrl}}/tasks/{{task1Id}}/relations', {
+    auth: asUserA,
+    body: { related_task_id: '{{task2Id}}', relation_type: 'DUPLICATES' },
+    tests: lines(
+      status(201),
+      bodyVar,
+      "pm.test('Relation type is DUPLICATES', function () { pm.expect(body.relation_type).to.eql('DUPLICATES'); });",
+      "pm.environment.set('relation3Id', body.id);"
+    ),
+  }),
+  request('Create Relation - CLONES (cross-project route)', 'POST', '{{baseUrl}}/tasks/{{task1Id}}/relations', {
+    auth: asUserA,
+    description: 'Mismo par que el DUPLICATES anterior: pueden convivir varios relation_type entre dos tareas.',
+    body: { related_task_id: '{{task2Id}}', relation_type: 'CLONES' },
+    tests: lines(
+      status(201),
+      bodyVar,
+      "pm.test('Relation type is CLONES', function () { pm.expect(body.relation_type).to.eql('CLONES'); });",
+      "pm.environment.set('relation4Id', body.id);"
+    ),
+  }),
+  request('Create Relation - Invalid relation_type (negative)', 'POST', '{{baseUrl}}/tasks/{{task1Id}}/relations', {
+    auth: asUserA,
+    body: { related_task_id: '{{task2Id}}', relation_type: 'NOT_A_RELATION' },
+    tests: lines(status(400), messageIsString()),
+  }),
+  request('List Relations - Forward Labels (cross-project route)', 'GET', '{{baseUrl}}/tasks/{{task1Id}}/relations', {
+    auth: asUserA,
+    tests: lines(
+      status(200),
+      bodyVar,
+      "pm.test('task1 sees \"duplicates\" and \"clones\"', function () {",
+      "  pm.expect(body.map((r) => r.type)).to.have.members(['duplicates', 'clones']);",
+      '});'
+    ),
+  }),
+  request('List Relations - Inverse Labels (cross-project route)', 'GET', '{{baseUrl}}/tasks/{{task2Id}}/relations', {
+    auth: asUserA,
+    tests: lines(
+      status(200),
+      bodyVar,
+      "pm.test('task2 sees \"is duplicated by\" and \"is cloned by\"', function () {",
+      "  pm.expect(body.map((r) => r.type)).to.have.members(['is duplicated by', 'is cloned by']);",
+      '});'
+    ),
+  }),
+  request('List Relations - Not a Project Member (negative)', 'GET', '{{baseUrl}}/tasks/{{task1Id}}/relations', {
+    auth: asUserC,
+    tests: lines(status(404), messageIsString()),
+  }),
+  request('Delete Relation - DUPLICATES (cleanup)', 'DELETE', '{{baseUrl}}/tasks/{{task1Id}}/relations/{{relation3Id}}', {
+    auth: asUserA,
+    tests: lines(status(200)),
+  }),
+  request('Delete Relation - CLONES (cleanup)', 'DELETE', '{{baseUrl}}/tasks/{{task1Id}}/relations/{{relation4Id}}', {
+    auth: asUserA,
+    tests: lines(status(200)),
+  }),
+  request('Create Comment - userB (cross-project route)', 'POST', '{{baseUrl}}/tasks/{{task4Id}}/comments', {
+    auth: asUserB,
+    body: { content: 'Comentario que borra su propio autor.' },
+    tests: lines(status(201), bodyVar, "pm.environment.set('comment3Id', body.id);"),
+  }),
+  request('List Comments (cross-project route)', 'GET', '{{baseUrl}}/tasks/{{task4Id}}/comments', {
+    auth: asUserA,
+    tests: lines(
+      status(200),
+      bodyVar,
+      "pm.test('Contains the remaining comments, ordered by created_at', function () {",
+      "  pm.expect(body.map((c) => c.id)).to.eql([pm.environment.get('comment1Id'), pm.environment.get('comment3Id')]);",
+      '});'
+    ),
+  }),
+  request('List Comments - Not a Project Member (negative)', 'GET', '{{baseUrl}}/tasks/{{task4Id}}/comments', {
+    auth: asUserC,
+    tests: lines(status(404), messageIsString()),
+  }),
+  request('Delete Comment - Neither Author Nor OWNER (negative)', 'DELETE', '{{baseUrl}}/tasks/{{task4Id}}/comments/{{comment1Id}}', {
+    auth: asUserB,
+    description: 'comment1 es de userA; userB es MEMBER, así que no puede moderarlo.',
+    tests: lines(status(403), messageIsString()),
+  }),
+  request('Delete Comment - By Its Author (cross-project route)', 'DELETE', '{{baseUrl}}/tasks/{{task4Id}}/comments/{{comment3Id}}', {
+    auth: asUserB,
+    tests: lines(status(200), messageIsString()),
+  }),
+  request('Get Task Detail (cross-project route)', 'GET', '{{baseUrl}}/tasks/{{task4Id}}/detail', {
+    auth: asUserA,
+    tests: lines(
+      status(200),
+      bodyVar,
+      "pm.test('Includes the feature as parent and both subtasks', function () {",
+      "  pm.expect(body.task.id).to.eql(pm.environment.get('task4Id'));",
+      "  pm.expect(body.parent.id).to.eql(pm.environment.get('featureId'));",
+      "  pm.expect(body.children.map((c) => c.id)).to.have.members([pm.environment.get('task5Id'), pm.environment.get('task6Id')]);",
+      '});'
+    ),
+  }),
+  request('Get Task Detail - Not a Project Member (negative)', 'GET', '{{baseUrl}}/tasks/{{task4Id}}/detail', {
+    auth: asUserC,
+    tests: lines(status(404), messageIsString()),
+  }),
+], { description: 'CRUD de tasks (rutas canónica y transversal), filtros/búsqueda, tipos, reorder por rank (Board/Backlog y hermanos por parent_id), jerarquía por parent_id, relaciones tipadas y direccionales, comentarios, el endpoint agregado de detalle, y la regla "solo se borra en TODO". Deja task1/2/3Id listos para Sprints y el árbol epicId/featureId/task4Id para la vista de jerarquía de 06.' });
 
 module.exports = tasksFolder;
